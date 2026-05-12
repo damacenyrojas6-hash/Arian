@@ -1,0 +1,80 @@
+local function getPlayerPed()
+    return PlayerPedId()
+end
+
+-- Function to get player's coords
+local function getPlayerCoords()
+    return GetEntityCoords(GetPlayerPed())
+end
+
+-- Function to get target's ped
+local function getTargetPed()
+    local playerPed = getPlayerPed()
+    local nearestPed = nil
+    local nearestDistance = math.huge
+
+    for i = 0, 255 do
+        local ped = GetPed(i)
+        if ped ~= playerPed and IsPedValid(ped) then
+            local distance = GetDistanceBetweenCoords(GetEntityCoords(ped), getPlayerCoords())
+            if distance < nearestDistance then
+                nearestDistance = distance
+                nearestPed = ped
+            end
+        end
+    end
+
+    return nearestPed
+end
+
+-- Function to check if player is in melee range
+local function isInMeleeRange()
+    local playerPed = getPlayerPed()
+    local targetPed = getTargetPed()
+    local meleeRange = 1.5
+
+    if targetPed then
+        local distance = GetDistanceBetweenCoords(GetEntityCoords(targetPed), GetEntityCoords(playerPed))
+        return distance <= meleeRange
+    end
+
+    return false
+end
+
+-- Function to parry attack
+local function parryAttack()
+    local playerPed = getPlayerPed()
+    local targetPed = getTargetPed()
+
+    if targetPed then
+        local attack = GetPedAttackTarget(playerPed)
+        if attack then
+            local attackCoords = GetPedAttackTargetCoords(playerPed)
+            local attackDistance = GetDistanceBetweenCoords(GetEntityCoords(targetPed), attackCoords)
+
+            if attackDistance <= 1.5 then
+                SetPedToRagdoll(targetPed, 1000, 1000, 0, 0, 0, 0)
+                SetPedRagdollPosition(targetPed, attackCoords.x, attackCoords.y, attackCoords.z, 0, 0, 0, 0)
+            end
+        end
+    end
+end
+
+-- Function to spam attack
+local function spamAttack()
+    while true do
+        parryAttack()
+        Wait(0)
+    end
+end
+
+-- Event handler for attack button
+AddEventHandler("input", "attack", function()
+    spamAttack()
+end)
+
+-- Event handler for pre-click
+AddEventHandler("input", "attack2", function()
+    parryAttack()
+end)
+
